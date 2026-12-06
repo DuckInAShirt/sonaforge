@@ -34,8 +34,7 @@ Listen to a 1-minute sample (*Gucheng Xueye*) rendered directly by SONAFORGE wit
 > [!TIP]
 > Play the waveform preview below or download the audio directly at [assets/demo_gucheng_xueye.mp3](./assets/demo_gucheng_xueye.mp3).
 
-<!-- DEMO_VIDEO_EMBED -->
-[Play / Download Waveform Video Demo (MP4)](./assets/demo_gucheng_xueye.mp4)
+https://github.com/user-attachments/assets/f953b080-ffde-4679-8bd5-4a8ee7771465
 
 <details>
 <summary>View cast and audio mix metadata for this demo</summary>

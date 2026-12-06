@@ -34,8 +34,7 @@
 > [!TIP]
 > 点击下方播放器可直接在线试听动态声波演示，或直接下载音频文件 [assets/demo_gucheng_xueye.mp3](./assets/demo_gucheng_xueye.mp3)。
 
-<!-- DEMO_VIDEO_EMBED -->
-[点击查看 / 播放声波演示视频 (MP4)](./assets/demo_gucheng_xueye.mp4)
+https://github.com/user-attachments/assets/f953b080-ffde-4679-8bd5-4a8ee7771465
 
 <details>
 <summary>展开查看本段演示的剧本分镜与配乐配置</summary>
