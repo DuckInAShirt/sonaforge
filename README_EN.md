@@ -17,7 +17,11 @@
 
 ---
 
-![SONAFORGE Console Studio](./assets/screenshots/console-en.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/console-en-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/screenshots/console-en-light.png" />
+  <img alt="SONAFORGE Console Studio" src="./assets/screenshots/console-en-light.png" width="100%" />
+</picture>
 
 ## Overview
 
@@ -25,7 +29,11 @@
 
 Import any local `.epub` or `.txt` file to run an automated four-stage pipeline on your own machine: smart chapter parsing and splitting, LLM script direction and emotion tagging, local multi-voice TTS synthesis with voiceprint verification, and 7-genre background music mixing.
 
-![SONAFORGE Alabaster Studio](./assets/screenshots/alabaster-en.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/alabaster-en-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/screenshots/alabaster-en-light.png" />
+  <img alt="SONAFORGE Alabaster Studio" src="./assets/screenshots/alabaster-en-light.png" width="100%" />
+</picture>
 
 ## Audio Demo
 

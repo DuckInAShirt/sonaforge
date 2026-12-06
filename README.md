@@ -17,7 +17,11 @@
 
 ---
 
-![SONAFORGE Console Studio](./assets/screenshots/console-zh.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/console-zh-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/screenshots/console-zh-light.png" />
+  <img alt="SONAFORGE Console Studio" src="./assets/screenshots/console-zh-light.png" width="100%" />
+</picture>
 
 ## 简介
 
@@ -25,7 +29,11 @@
 
 导入本地 `.epub` 或 `.txt` 电子书后，系统会自动完成章节解析与长章切分、大语言模型剧本拆分与情绪标注、本地多音色语音合成与声纹一致性校验，以及 7 大题材背景配乐混音，并在浏览器内提供带同步台词的播放与角色换声管理。
 
-![SONAFORGE Alabaster Studio](./assets/screenshots/alabaster-zh.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/alabaster-zh-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/screenshots/alabaster-zh-light.png" />
+  <img alt="SONAFORGE Alabaster Studio" src="./assets/screenshots/alabaster-zh-light.png" width="100%" />
+</picture>
 
 ## 演示试听
 
