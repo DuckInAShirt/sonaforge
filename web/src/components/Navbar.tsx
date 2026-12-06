@@ -1,5 +1,6 @@
-import { AudioWaveform, ArrowUpRight, Globe } from 'lucide-react';
+import { ArrowUpRight, Globe, Layers, Sliders } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
+import { useTheme } from '../lib/theme';
 
 interface NavbarProps {
   engineOnline: boolean;
@@ -8,26 +9,33 @@ interface NavbarProps {
 
 export function Navbar({ engineOnline, onJumpToStudio }: NavbarProps) {
   const { locale, toggleLocale, t } = useI18n();
+  const { theme, setTheme } = useTheme();
+  const isConsole = theme === 'console';
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--hairline)] bg-[#08090c]/88 backdrop-blur-md">
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 border-b border-[var(--hairline)] backdrop-blur-md ${
+        isConsole ? 'bg-[#eae9e3]/90' : 'bg-[#fbfbf9]/90'
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
         <a
           href="#hero"
-          className="group flex items-center gap-3 text-[var(--ink-primary)] no-underline"
+          className="flex items-center gap-2.5 text-[var(--ink-primary)] no-underline"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--signal)]">
-            <AudioWaveform className="h-4 w-4" strokeWidth={1.75} />
-          </span>
           <span className="font-display text-base font-bold tracking-[-0.015em]">
             SONAFORGE
           </span>
+          <span
+            className="h-2 w-2 rounded-full bg-[var(--signal)]"
+            title={engineOnline ? t.engineOnline : t.engineOffline}
+          />
           <span className="hidden text-xs text-[var(--ink-muted)] sm:inline">
             {t.brandSub}
           </span>
         </a>
 
-        <nav className="hidden items-center gap-8 text-sm text-[var(--ink-secondary)] md:flex">
+        <nav className="hidden items-center gap-7 text-sm text-[var(--ink-secondary)] md:flex">
           <a
             href="#pipeline"
             className="transition-colors duration-150 hover:text-[var(--ink-primary)]"
@@ -42,25 +50,52 @@ export function Navbar({ engineOnline, onJumpToStudio }: NavbarProps) {
           </a>
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          {/* Dual Aesthetic Switcher: Console <-> Alabaster */}
           <div
-            className="hidden items-center gap-2 text-xs text-[var(--ink-secondary)] sm:flex"
-            title={engineOnline ? t.engineOnline : t.engineOffline}
+            className={`flex items-center rounded-lg p-0.5 text-xs ${
+              isConsole
+                ? 'console-well'
+                : 'border border-[var(--hairline)] bg-[var(--bg-well)]'
+            }`}
+            role="group"
+            aria-label="Theme style"
           >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                engineOnline ? 'bg-emerald-500' : 'bg-[var(--ink-muted)]'
+            <button
+              type="button"
+              onClick={() => setTheme('console')}
+              className={`btn-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium ${
+                isConsole
+                  ? 'bg-[#f8f7f3] text-[var(--ink-primary)] shadow-sm'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
-            />
-            <span>{engineOnline ? t.engineOnline : t.engineOffline}</span>
+            >
+              <Sliders className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>{t.themeConsole}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme('alabaster')}
+              className={`btn-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium ${
+                !isConsole
+                  ? 'bg-white text-[var(--ink-primary)] shadow-sm'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>{t.themeAlabaster}</span>
+            </button>
           </div>
 
           <button
             type="button"
             onClick={toggleLocale}
-            className="btn-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--bg-surface)] px-2.5 py-2 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--hairline-strong)] hover:text-[var(--ink-primary)]"
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] ${
+              isConsole
+                ? 'console-key'
+                : 'btn-tactile border border-[var(--hairline)] bg-white'
+            }`}
             aria-label="Switch language"
-            title={locale === 'zh' ? 'Switch to English' : '切换为中文'}
           >
             <Globe className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span className="font-mono-data">{locale === 'zh' ? 'EN' : '中文'}</span>
@@ -69,7 +104,11 @@ export function Navbar({ engineOnline, onJumpToStudio }: NavbarProps) {
           <button
             type="button"
             onClick={onJumpToStudio}
-            className="btn-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--ink-primary)] px-4 py-2 text-xs font-medium text-[#08090c] hover:bg-white"
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium ${
+              isConsole
+                ? 'console-key-accent'
+                : 'btn-tactile bg-[var(--ink-primary)] text-white hover:bg-[#2a2a2f]'
+            }`}
           >
             <span>{t.enterStudio}</span>
             <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />

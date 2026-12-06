@@ -17,15 +17,15 @@
 
 ---
 
-![SONAFORGE Hero](./assets/screenshots/hero-en.png)
+![SONAFORGE Console Studio](./assets/screenshots/console-en.png)
 
 ## Overview
 
-**SONAFORGE** is a local multi-voice audiobook generation engine paired with a bilingual (EN/ZH) web studio.
+**SONAFORGE** is a local multi-voice audiobook generation engine paired with a bilingual (EN/ZH), dual-theme web studio featuring one-click switching between **Tactile Mastering Console (`Console`)** and **Alabaster Pro Studio (`Alabaster`)**.
 
 Import any local `.epub` or `.txt` file to run an automated four-stage pipeline on your own machine: smart chapter parsing and splitting, LLM script direction and emotion tagging, local multi-voice TTS synthesis with voiceprint verification, and 7-genre background music mixing.
 
-![SONAFORGE Local Studio](./assets/screenshots/studio-en.png)
+![SONAFORGE Alabaster Studio](./assets/screenshots/alabaster-en.png)
 
 ## Audio Demo
 

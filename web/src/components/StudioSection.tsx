@@ -1,19 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen,
-  CheckCircle2,
-  Loader2,
-  Music,
-  Play,
-  RefreshCw,
-  Search,
-  Sliders,
-  Trash2,
-  Upload,
-  Users,
-  X,
-} from 'lucide-react';
-import {
   api,
   type Book,
   type Chapter,
@@ -24,16 +10,26 @@ import {
   type VoicePreset,
 } from '../lib/api';
 import { useI18n } from '../lib/i18n';
-import { AudioStage } from './AudioStage';
+import { useTheme } from '../lib/theme';
+import { AlabasterStudioView } from './AlabasterStudioView';
+import { ConsoleStudioView, type StudioViewProps } from './ConsoleStudioView';
 import { CastDrawer, SettingsDrawer } from './StudioDrawers';
 
 interface StudioSectionProps {
   onOnlineChange: (online: boolean) => void;
 }
 
+const RATES = [0.8, 1.0, 1.2, 1.5, 2.0];
+const VOL_STEPS = [0.1, 0.18, 0.24, 0.34, 0.45];
+
 export function StudioSection({ onOnlineChange }: StudioSectionProps) {
   const { t } = useI18n();
+  const { theme } = useTheme();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const sourceConnectedRef = useRef(false);
 
   const [books, setBooks] = useState<Book[]>([]);
   const [genres, setGenres] = useState<GenrePack[]>([]);
@@ -55,6 +51,13 @@ export function StudioSection({ onOnlineChange }: StudioSectionProps) {
 
   const [castOpen, setCastOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // Unified Audio Transport State
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [rateIdx, setRateIdx] = useState(1);
+  const [audioCacheBust, setAudioCacheBust] = useState(0);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -123,16 +126,23 @@ export function StudioSection({ onOnlineChange }: StudioSectionProps) {
     return () => window.clearInterval(timer);
   }, [selectedBookId, hasActiveJob, refreshBookDetail]);
 
-  const openChapter = async (chapter: Chapter) => {
-    setActiveChapter(chapter);
-    setScriptLines([]);
-    try {
-      const detail = await api.getChapterStatus(chapter.id, true);
-      setScriptLines(detail.script_lines ?? []);
-    } catch {
-      showToast(t.toastScriptFailed);
-    }
-  };
+  const openChapter = useCallback(
+    async (chapter: Chapter) => {
+      setActiveChapter(chapter);
+      setIsPlaying(false);
+      setCurrentTime(0);
+      setDuration(chapter.duration_sec ?? 0);
+      setAudioCacheBust(Date.now());
+      setScriptLines([]);
+      try {
+        const detail = await api.getChapterStatus(chapter.id, true);
+        setScriptLines(detail.script_lines ?? []);
+      } catch {
+        showToast(t.toastScriptFailed);
+      }
+    },
+    [showToast, t.toastScriptFailed],
+  );
 
   useEffect(() => {
     if (!activeChapter && chapters.length > 0) {
@@ -141,7 +151,95 @@ export function StudioSection({ onOnlineChange }: StudioSectionProps) {
         openChapter(firstReady);
       }
     }
-  }, [chapters, activeChapter]);
+  }, [chapters, activeChapter, openChapter]);
+
+  const ensureAnalyser = () => {
+    const audio = audioRef.current;
+    if (!audio || sourceConnectedRef.current) return;
+    try {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new Ctx();
+      const source = ctx.createMediaElementSource(audio);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.82;
+      source.connect(analyser);
+      analyser.connect(ctx.destination);
+      audioCtxRef.current = ctx;
+      analyserRef.current = analyser;
+      sourceConnectedRef.current = true;
+    } catch {
+      // ignore if AudioContext unavailable
+    }
+  };
+
+  const togglePlay = async () => {
+    const audio = audioRef.current;
+    if (!audio || !activeChapter) return;
+    ensureAnalyser();
+    if (audioCtxRef.current?.state === 'suspended') {
+      await audioCtxRef.current.resume().catch(() => {});
+    }
+    if (audio.paused) {
+      await audio.play().catch(() => {});
+      setIsPlaying(true);
+    } else {
+      audio.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const stopAudio = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.pause();
+    audio.currentTime = 0;
+    setCurrentTime(0);
+    setIsPlaying(false);
+  };
+
+  const seekTo = (sec: number) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const clamped = Math.max(0, Math.min(duration || 99999, sec));
+    audio.currentTime = clamped;
+    setCurrentTime(clamped);
+  };
+
+  const cycleRate = () => {
+    const next = (rateIdx + 1) % RATES.length;
+    setRateIdx(next);
+    if (audioRef.current) audioRef.current.playbackRate = RATES[next];
+  };
+
+  const cycleBgmVolume = async () => {
+    if (!settings) return;
+    const idx = VOL_STEPS.findIndex((v) => v > settings.bgm_volume + 0.01);
+    const nextVol = VOL_STEPS[idx >= 0 ? idx : 0];
+    const updated = await api.updateSettings({ bgm_volume: nextVol });
+    setSettings(updated);
+    showToast(`${t.bgmVolumeLabel}: ${Math.round(nextVol * 100)}%`);
+  };
+
+  const activeLineIdx = useMemo(() => {
+    const ms = currentTime * 1000;
+    const found = scriptLines.findIndex((l) => ms >= l.start_ms && ms < l.end_ms);
+    if (found >= 0) return found;
+    // Highlight first line subtly when paused at 0 so the UI demonstrates active-line hierarchy
+    return scriptLines.length > 0 && currentTime === 0 ? 0 : -1;
+  }, [scriptLines, currentTime]);
+
+  const filteredChapters = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return chapters.filter((c) => {
+      if (statusFilter === 'ready' && c.status !== 'ready') return false;
+      if (statusFilter === 'pending' && c.status === 'ready') return false;
+      if (q && !c.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [chapters, searchQuery, statusFilter]);
 
   const handleImportFile = async (file: File) => {
     setUploading(true);
@@ -157,42 +255,34 @@ export function StudioSection({ onOnlineChange }: StudioSectionProps) {
     }
   };
 
-  const handleGenerate = async (chapter: Chapter, force = false) => {
-    try {
-      await api.generateChapter(chapter.id, force);
-      showToast(t.toastQueued(chapter.title));
-      if (selectedBookId) await refreshBookDetail(selectedBookId);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Generation failed');
-    }
-  };
-
-  const handleCancel = async (chapter: Chapter) => {
-    try {
-      await api.cancelChapter(chapter.id);
-      showToast(t.toastCancelled(chapter.title));
-      if (selectedBookId) await refreshBookDetail(selectedBookId);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Cancel failed');
-    }
-  };
-
-  const handleGenreChange = async (genreId: string) => {
-    if (!selectedBookId) return;
-    try {
-      await api.updateBookGenre(selectedBookId, genreId);
-      const gName = t.genres[genreId] ?? genres.find((g) => g.id === genreId)?.name ?? genreId;
-      showToast(t.toastGenreChanged(gName));
-      await refreshBooks();
-      await refreshBookDetail(selectedBookId);
-    } catch {
-      showToast('Genre update failed');
-    }
-  };
-
-  const handleDeleteBook = async (book: Book) => {
-    if (!window.confirm(t.deleteConfirm(book.title))) return;
-    try {
+  const viewProps: StudioViewProps = {
+    books,
+    genres,
+    selectedBookId,
+    selectedBook,
+    chapters,
+    filteredChapters,
+    charactersCount: characters.length,
+    activeChapter,
+    scriptLines,
+    activeLineIdx,
+    searchQuery,
+    statusFilter,
+    uploading,
+    isPlaying,
+    currentTime,
+    duration,
+    playbackRate: RATES[rateIdx],
+    bgmVolume: settings?.bgm_volume ?? 0.24,
+    analyser: analyserRef.current,
+    settings,
+    onSelectBook: (id) => {
+      setSelectedBookId(id);
+      setActiveChapter(null);
+      setScriptLines([]);
+    },
+    onDeleteBook: async (book) => {
+      if (!window.confirm(t.deleteConfirm(book.title))) return;
       await api.deleteBook(book.id);
       showToast(t.toastDeleted(book.title));
       if (activeChapter?.book_id === book.id) {
@@ -200,378 +290,85 @@ export function StudioSection({ onOnlineChange }: StudioSectionProps) {
         setScriptLines([]);
       }
       await refreshBooks();
-    } catch {
-      showToast('Delete failed');
-    }
+    },
+    onImportClick: () => fileInputRef.current?.click(),
+    onRefreshBooks: refreshBooks,
+    onGenreChange: async (genreId) => {
+      if (!selectedBookId) return;
+      await api.updateBookGenre(selectedBookId, genreId);
+      const gName = t.genres[genreId] ?? genres.find((g) => g.id === genreId)?.name ?? genreId;
+      showToast(t.toastGenreChanged(gName));
+      await refreshBooks();
+      await refreshBookDetail(selectedBookId);
+    },
+    onSearchChange: setSearchQuery,
+    onFilterChange: setStatusFilter,
+    onOpenChapter: openChapter,
+    onGenerateChapter: async (ch, force) => {
+      await api.generateChapter(ch.id, force);
+      showToast(t.toastQueued(ch.title));
+      if (selectedBookId) await refreshBookDetail(selectedBookId);
+    },
+    onCancelChapter: async (ch) => {
+      await api.cancelChapter(ch.id);
+      showToast(t.toastCancelled(ch.title));
+      if (selectedBookId) await refreshBookDetail(selectedBookId);
+    },
+    onTogglePlay: togglePlay,
+    onStop: stopAudio,
+    onSeek: seekTo,
+    onCycleRate: cycleRate,
+    onCycleBgmVolume: cycleBgmVolume,
+    onOpenCast: () => setCastOpen(true),
+    onOpenSettings: () => setSettingsOpen(true),
   };
-
-  const filteredChapters = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return chapters.filter((c) => {
-      if (statusFilter === 'ready' && c.status !== 'ready') return false;
-      if (statusFilter === 'pending' && c.status === 'ready') return false;
-      if (q && !c.title.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [chapters, searchQuery, statusFilter]);
 
   return (
     <section
       id="studio"
-      className="relative border-t border-[var(--hairline)] bg-[var(--bg-obsidian)] py-20"
+      className="relative border-t border-[var(--hairline)] bg-[var(--bg-page)] px-4 py-16 sm:px-6 sm:py-20"
     >
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-lg">
-            <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-4xl">
-              {t.studioTitle}
-            </h2>
-            <p className="mt-2 text-sm text-[var(--ink-secondary)]">
-              {t.studioSubtitle}
-            </p>
-          </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".epub,.txt"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleImportFile(file);
+          e.target.value = '';
+        }}
+      />
 
-          <div className="flex items-center gap-2.5">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".epub,.txt"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleImportFile(file);
-                e.target.value = '';
-              }}
-            />
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
-              className="btn-tactile inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--ink-primary)] px-4 py-2 text-xs font-medium text-[#08090c] hover:bg-white disabled:opacity-60"
-            >
-              {uploading ? (
-                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
-              ) : (
-                <Upload className="h-4 w-4" strokeWidth={1.75} />
-              )}
-              <span>{uploading ? t.importingBtn : t.importBtn}</span>
-            </button>
+      {activeChapter && (
+        <audio
+          ref={audioRef}
+          src={`${api.getChapterAudioUrl(activeChapter.id)}?t=${audioCacheBust}`}
+          crossOrigin="anonymous"
+          onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime ?? 0)}
+          onLoadedMetadata={() => {
+            if (audioRef.current) {
+              setDuration(audioRef.current.duration || activeChapter.duration_sec || 0);
+              audioRef.current.playbackRate = RATES[rateIdx];
+            }
+          }}
+          onEnded={() => setIsPlaying(false)}
+          onPause={() => setIsPlaying(false)}
+          onPlay={() => setIsPlaying(true)}
+        />
+      )}
 
-            <button
-              type="button"
-              onClick={() => setCastOpen(true)}
-              className="btn-tactile inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] hover:border-[var(--hairline-strong)] hover:bg-[var(--bg-elevated)]"
-            >
-              <Users className="h-4 w-4 text-[var(--ink-secondary)]" strokeWidth={1.75} />
-              <span>
-                {t.castBtn} ({characters.length})
-              </span>
-            </button>
+      {theme === 'console' ? (
+        <ConsoleStudioView {...viewProps} />
+      ) : (
+        <AlabasterStudioView {...viewProps} />
+      )}
 
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="btn-tactile inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] hover:border-[var(--hairline-strong)] hover:bg-[var(--bg-elevated)]"
-            >
-              <Sliders className="h-4 w-4 text-[var(--ink-secondary)]" strokeWidth={1.75} />
-              <span>{t.settingsBtn}</span>
-            </button>
-          </div>
+      {toast && (
+        <div className="fixed right-6 bottom-6 z-50 rounded-xl border border-[var(--hairline-strong)] bg-[#18181b] px-4 py-3 text-xs font-medium text-[#f2efe9] shadow-xl">
+          {toast}
         </div>
-
-        {toast && (
-          <div className="fixed bottom-6 right-6 z-50 rounded-xl border border-[var(--signal)]/45 bg-[var(--bg-elevated)] px-4 py-3 text-xs font-medium text-[var(--ink-primary)] shadow-2xl">
-            {toast}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Column 1: Library */}
-          <div className="flex flex-col rounded-2xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4 lg:col-span-3">
-            <div className="mb-3 flex items-center justify-between px-1">
-              <span className="text-xs font-medium text-[var(--ink-secondary)]">
-                {t.libraryLabel} ({books.length})
-              </span>
-              <button
-                type="button"
-                onClick={refreshBooks}
-                className="btn-tactile cursor-pointer rounded-lg p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                title={t.refreshTitle}
-              >
-                <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </button>
-            </div>
-
-            <div className="flex-1 space-y-2 overflow-y-auto pr-1" style={{ maxHeight: '540px' }}>
-              {books.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[var(--hairline-strong)] p-6 text-center text-xs text-[var(--ink-muted)]">
-                  <BookOpen className="mx-auto mb-2 h-5 w-5 text-[var(--ink-secondary)]" />
-                  {t.emptyLibrary}
-                </div>
-              ) : (
-                books.map((book) => {
-                  const isSelected = book.id === selectedBookId;
-                  return (
-                    <div
-                      key={book.id}
-                      onClick={() => setSelectedBookId(book.id)}
-                      className={`btn-tactile group flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 ${
-                        isSelected
-                          ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)]'
-                          : 'border-transparent bg-transparent hover:border-[var(--hairline)] hover:bg-[var(--bg-elevated)]/60'
-                      }`}
-                    >
-                      <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md border border-[var(--hairline)] bg-[#191d29]">
-                        {book.cover_path ? (
-                          <img
-                            src={api.getBookCoverUrl(book.id)}
-                            alt={book.title}
-                            className="h-full w-full object-cover"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center p-1 text-center font-display text-[10px] font-bold leading-tight text-[var(--ink-secondary)]">
-                            {book.title.slice(0, 2)}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium text-[var(--ink-primary)]">
-                          {book.title}
-                        </div>
-                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
-                          <span className="min-w-0 truncate">
-                            {t.genres[book.genre] ?? book.genre}
-                          </span>
-                          <span className="font-mono-data shrink-0 whitespace-nowrap">
-                            · {book.total_chapters} {t.chaptersUnit}
-                          </span>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteBook(book);
-                        }}
-                        className="rounded-md p-1.5 text-[var(--ink-muted)] opacity-0 transition-opacity hover:bg-red-500/15 hover:text-red-400 group-hover:opacity-100"
-                        title="Delete"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          {/* Column 2: Chapters */}
-          <div className="flex flex-col rounded-2xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4 lg:col-span-5">
-            {selectedBook ? (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-3">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-base font-medium text-[var(--ink-primary)]">
-                      {selectedBook.title}
-                    </h3>
-                    <div className="font-mono-data mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                      {t.readyProgress(
-                        chapters.filter((c) => c.status === 'ready').length,
-                        chapters.length,
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--bg-elevated)] px-2.5 py-1.5">
-                    <Music className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.75} />
-                    <select
-                      value={selectedBook.genre}
-                      onChange={(e) => handleGenreChange(e.target.value)}
-                      className="cursor-pointer bg-transparent text-xs font-medium text-[var(--ink-primary)] outline-none"
-                      aria-label="Genre"
-                    >
-                      {genres.map((g) => (
-                        <option key={g.id} value={g.id} className="bg-[#0f1116]">
-                          {t.genres[g.id] ?? g.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="my-3 flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={t.searchPlaceholder}
-                      className="w-full rounded-lg border border-[var(--hairline)] bg-[var(--bg-obsidian)] py-1.5 pr-3 pl-8 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--signal)]/60 focus:outline-none"
-                    />
-                  </div>
-                  <div className="flex rounded-lg border border-[var(--hairline)] bg-[var(--bg-obsidian)] p-0.5 text-[11px]">
-                    {(
-                      [
-                        ['all', t.filterAll],
-                        ['ready', t.filterReady],
-                        ['pending', t.filterPending],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setStatusFilter(key)}
-                        className={`cursor-pointer rounded-md px-2.5 py-1 transition-colors ${
-                          statusFilter === key
-                            ? 'bg-[var(--bg-elevated)] font-medium text-[var(--ink-primary)]'
-                            : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex-1 space-y-2 overflow-y-auto pr-1" style={{ maxHeight: '440px' }}>
-                  {filteredChapters.slice(0, 120).map((ch) => {
-                    const isBusy = ch.status === 'analyzing' || ch.status === 'synthesizing';
-                    const isCurrent = activeChapter?.id === ch.id;
-                    return (
-                      <div
-                        key={ch.id}
-                        className={`rounded-xl border p-3 transition-colors ${
-                          isCurrent
-                            ? 'border-[var(--signal)]/45 bg-[var(--bg-elevated)]'
-                            : 'border-[var(--hairline)] bg-[var(--bg-obsidian)]/55 hover:border-[var(--hairline-strong)]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-sm font-medium text-[var(--ink-primary)]">
-                              {ch.title}
-                            </div>
-                            <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--ink-muted)]">
-                              {ch.status === 'ready' && (
-                                <span className="inline-flex items-center gap-1 text-emerald-400">
-                                  <CheckCircle2 className="h-3 w-3" />
-                                  <span>{t.statusReady}</span>
-                                </span>
-                              )}
-                              {isBusy && (
-                                <span className="inline-flex items-center gap-1 text-[var(--signal)]">
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                  <span>
-                                    {ch.status === 'analyzing'
-                                      ? t.statusAnalyzing
-                                      : t.statusSynthesizing}{' '}
-                                    {Math.round(ch.progress)}%
-                                  </span>
-                                </span>
-                              )}
-                              {ch.status === 'pending' && <span>{t.statusPending}</span>}
-                              {ch.status === 'error' && (
-                                <span className="text-red-400">{t.statusError}</span>
-                              )}
-                              {ch.bgm_mood && (
-                                <span>· {t.moods[ch.bgm_mood] ?? ch.bgm_mood}</span>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            {ch.status === 'ready' && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => openChapter(ch)}
-                                  className={`btn-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
-                                    isCurrent
-                                      ? 'bg-[var(--signal)] text-[#08090c] hover:bg-[var(--signal-hover)]'
-                                      : 'border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
-                                  }`}
-                                >
-                                  <Play className="h-3 w-3 fill-current" strokeWidth={1.75} />
-                                  <span>{isCurrent ? t.playingBtn : t.playBtn}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleGenerate(ch, true)}
-                                  className="btn-tactile cursor-pointer rounded-lg border border-[var(--hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--ink-secondary)] hover:border-[var(--hairline-strong)] hover:text-[var(--ink-primary)]"
-                                  title={t.regenTitle}
-                                >
-                                  <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                                </button>
-                              </>
-                            )}
-
-                            {isBusy && (
-                              <button
-                                type="button"
-                                onClick={() => handleCancel(ch)}
-                                className="btn-tactile inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-500/40 bg-red-500/12 px-2.5 py-1.5 text-xs font-medium text-red-300 hover:bg-red-500/22"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                                <span>{t.cancelBtn}</span>
-                              </button>
-                            )}
-
-                            {!isBusy && ch.status !== 'ready' && (
-                              <button
-                                type="button"
-                                onClick={() => handleGenerate(ch, false)}
-                                className="btn-tactile cursor-pointer rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:border-[var(--signal)] hover:text-[var(--signal)]"
-                              >
-                                {t.generateBtn}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {isBusy && (
-                          <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-[#1a1e2b]">
-                            <div
-                              className="h-full rounded-full bg-[var(--signal)] transition-[width] duration-300"
-                              style={{ width: `${Math.max(6, Math.min(100, ch.progress))}%` }}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {filteredChapters.length > 120 && (
-                    <div className="py-2 text-center text-xs text-[var(--ink-muted)]">
-                      {t.showingFirst120}
-                    </div>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="flex h-full min-h-[400px] items-center justify-center text-sm text-[var(--ink-muted)]">
-                {t.selectBookPrompt}
-              </div>
-            )}
-          </div>
-
-          {/* Column 3: Audio Stage */}
-          <div className="lg:col-span-4">
-            <AudioStage
-              bookTitle={selectedBook?.title ?? ''}
-              chapter={activeChapter}
-              scriptLines={scriptLines}
-              moodLabel={
-                activeChapter?.bgm_mood
-                  ? t.moods[activeChapter.bgm_mood] ?? activeChapter.bgm_mood
-                  : undefined
-              }
-            />
-          </div>
-        </div>
-      </div>
+      )}
 
       <CastDrawer
         open={castOpen}

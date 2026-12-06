@@ -1,28 +1,53 @@
 @import "tailwindcss";
+@import "./styles/console-material.css";
 
-:root {
-  --bg-obsidian: #08090c;
-  --bg-surface: #0f1116;
-  --bg-elevated: #161922;
-  --bg-hover: #1d212c;
-  --ink-primary: #f2efe9;
-  --ink-secondary: #9a968e;
-  --ink-muted: #66635d;
-  --signal: #e86a2c;
-  --signal-hover: #f27b3f;
-  --signal-soft: rgba(232, 106, 44, 0.12);
-  --hairline: rgba(242, 239, 233, 0.08);
-  --hairline-strong: rgba(242, 239, 233, 0.14);
+/* ==========================================================================
+   SONAFORGE Dual-Theme Design System
+   1. console   : Teenage Engineering × Braun anodized warm-aluminum hardware
+   2. alabaster : ElevenLabs × Apple Logic Pro pure gallery-white studio
+   ========================================================================== */
 
-  /* Emil Kowalski Design Engineering easing curves */
+:root,
+[data-theme='console'] {
+  --bg-page: #dfddd6;
+  --bg-chassis: #ecebe6;
+  --bg-well: #dcdad2;
+  --bg-paper: #f7f6f2;
+  --bg-oled: #101217;
+  --ink-primary: #18181b;
+  --ink-secondary: #57554f;
+  --ink-muted: #84817a;
+  --signal: #e85d2a;
+  --signal-hover: #d44d1c;
+  --signal-soft: rgba(232, 93, 42, 0.13);
+  --hairline: rgba(24, 24, 27, 0.11);
+  --hairline-strong: rgba(24, 24, 27, 0.2);
+
+  /* Emil Kowalski Design Engineering custom easing curves */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+[data-theme='alabaster'] {
+  --bg-page: #fbfbf9;
+  --bg-chassis: #ffffff;
+  --bg-well: #f3f2ee;
+  --bg-paper: #fbfbf9;
+  --bg-oled: #14161c;
+  --ink-primary: #141416;
+  --ink-secondary: #5c5a55;
+  --ink-muted: #8c8982;
+  --signal: #e85d2a;
+  --signal-hover: #d44d1c;
+  --signal-soft: rgba(232, 93, 42, 0.11);
+  --hairline: #e7e5de;
+  --hairline-strong: #d4d1c8;
+}
+
 @layer base {
   html {
-    background-color: var(--bg-obsidian);
+    background-color: var(--bg-page);
     color: var(--ink-primary);
     font-family: 'Space Grotesk', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
     line-height: 1.6;
@@ -30,23 +55,26 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    color-scheme: dark;
+    color-scheme: light;
+    transition: background-color 240ms var(--ease-out), color 240ms var(--ease-out);
   }
 
   body {
     margin: 0;
-    background-color: var(--bg-obsidian);
+    background-color: var(--bg-page);
     color: var(--ink-primary);
     overflow-x: hidden;
   }
 
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     text-wrap: balance;
   }
 
   ::selection {
-    background-color: rgba(255, 107, 44, 0.32);
-    color: #fffaf2;
+    background-color: rgba(232, 93, 42, 0.22);
+    color: #141416;
   }
 
   *:focus-visible {
@@ -55,7 +83,6 @@
   }
 }
 
-/* Custom Obsidian Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -64,11 +91,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(244, 241, 234, 0.14);
+  background: rgba(24, 24, 27, 0.16);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 107, 44, 0.45);
+  background: rgba(232, 93, 42, 0.5);
 }
 
 .font-display {
@@ -80,45 +107,157 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Emil Design Eng tactile press & transitions (never transition: all) */
+/* Tactile micro-interactions (Emil Design Eng) */
 .btn-tactile {
   transition:
-    transform 160ms var(--ease-out),
-    background-color 180ms var(--ease-out),
-    border-color 180ms var(--ease-out),
-    color 180ms var(--ease-out);
+    transform 150ms var(--ease-out),
+    background-color 170ms var(--ease-out),
+    border-color 170ms var(--ease-out),
+    color 170ms var(--ease-out),
+    box-shadow 150ms var(--ease-out);
 }
 .btn-tactile:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-.drawer-panel {
-  transition: transform 340ms var(--ease-drawer), opacity 240ms var(--ease-out);
+/* Console hardware tactile materials — machined anodized titanium-taupe & deep milled cavities */
+.console-chassis {
+  background: linear-gradient(180deg, #d7d4cc 0%, #cac7be 52%, #c2bfb6 100%);
+  border: 1.5px solid #35332f;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 0 rgba(24, 22, 18, 0.22),
+    0 28px 60px -20px rgba(18, 16, 12, 0.36),
+    0 6px 16px -4px rgba(18, 16, 12, 0.16);
 }
 
-/* Soft translucent script teleprompter mask */
+/* Milled 2px physical panel seam lines */
+.console-seam-b {
+  border-bottom: 1px solid rgba(28, 26, 22, 0.45);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.console-seam-r {
+  border-right: 1px solid rgba(28, 26, 22, 0.45);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Deeply milled aluminum pocket */
+.console-well {
+  background: linear-gradient(180deg, #b8b5ac 0%, #c4c1b8 14%, #c7c4bb 100%);
+  border: 1px solid rgba(28, 26, 22, 0.35);
+  box-shadow:
+    inset 0 4px 10px rgba(20, 18, 14, 0.28),
+    inset 0 1px 2px rgba(20, 18, 14, 0.34),
+    0 1.5px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Deep recessed matte-black glass OLED monitor */
+.console-oled {
+  background: linear-gradient(180deg, #0b0d11 0%, #11141a 55%, #0c0e12 100%);
+  border: 3px solid #16181c;
+  box-shadow:
+    inset 0 3px 14px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1.5px 0 rgba(255, 255, 255, 0.65),
+    0 -1px 0 rgba(24, 22, 18, 0.35);
+}
+
+/* Recessed warm-paper script well beneath aluminum lip */
+.console-paper-well {
+  background: linear-gradient(180deg, #eceae2 0%, #f4f2eb 6%, #f5f3ec 100%);
+  border: 1px solid rgba(28, 26, 22, 0.32);
+  box-shadow:
+    inset 0 6px 12px -4px rgba(20, 18, 14, 0.24),
+    inset 0 1px 3px rgba(20, 18, 14, 0.2),
+    0 1.5px 0 rgba(255, 255, 255, 0.68);
+}
+
+/* Sculpted mechanical aluminum keycap */
+.console-key {
+  background: linear-gradient(180deg, #e5e3db 0%, #d3d0c7 55%, #c5c2b9 100%);
+  border: 1.5px solid #2b2926;
+  color: #18181b;
+  box-shadow:
+    0 3px 5px rgba(18, 16, 12, 0.28),
+    0 1px 0 rgba(18, 16, 12, 0.45),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.82),
+    inset 0 -1.5px 1px rgba(24, 22, 18, 0.14);
+  transition:
+    transform 100ms var(--ease-out),
+    box-shadow 100ms var(--ease-out),
+    background-color 120ms var(--ease-out);
+}
+.console-key:hover:not(:disabled) {
+  background: linear-gradient(180deg, #eceae2 0%, #dad7ce 55%, #ccc9c0 100%);
+}
+.console-key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 2px rgba(18, 16, 12, 0.25),
+    inset 0 2px 4px rgba(24, 22, 18, 0.18);
+}
+
+.console-key-accent {
+  background: linear-gradient(180deg, #f26b36 0%, #de511d 60%, #c94414 100%);
+  border: 1.5px solid #5c1e08;
+  color: #ffffff;
+  box-shadow:
+    0 3px 6px rgba(124, 45, 18, 0.35),
+    0 1px 0 rgba(70, 22, 6, 0.55),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1.5px 1px rgba(70, 22, 6, 0.22);
+  transition:
+    transform 100ms var(--ease-out),
+    box-shadow 100ms var(--ease-out);
+}
+.console-key-accent:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 2px rgba(124, 45, 18, 0.3),
+    inset 0 2px 4px rgba(70, 22, 6, 0.25);
+}
+
+/* Chunky 3D mechanical book cartridge */
+.console-cartridge {
+  background: linear-gradient(180deg, #e7e5dd 0%, #d8d5cc 65%, #ccc9c0 100%);
+  border: 1.5px solid #2b2926;
+  box-shadow:
+    0 4px 7px -1px rgba(18, 16, 12, 0.34),
+    0 1px 0 rgba(18, 16, 12, 0.45),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 2px rgba(24, 22, 18, 0.16);
+}
+
+/* Alabaster gallery surfaces */
+.alabaster-shell {
+  background: #fbfbf9;
+  border: 1px solid #e4e2da;
+  box-shadow:
+    0 24px 60px -28px rgba(24, 24, 27, 0.12),
+    0 2px 8px -2px rgba(24, 24, 27, 0.04);
+}
+
 .script-fade-mask {
   mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    black 9%,
-    black 88%,
+    black 7%,
+    black 90%,
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    black 9%,
-    black 88%,
+    black 7%,
+    black 90%,
     transparent 100%
   );
 }
 
-/* Range slider themed to obsidian & acoustic signal */
 input[type='range'].acoustic-range {
   -webkit-appearance: none;
   appearance: none;
-  background: rgba(244, 241, 234, 0.14);
+  background: rgba(24, 24, 27, 0.14);
   height: 4px;
   border-radius: 999px;
 }
@@ -130,15 +269,10 @@ input[type='range'].acoustic-range::-webkit-slider-thumb {
   border-radius: 50%;
   background: var(--signal);
   cursor: pointer;
-  border: 2px solid #07080b;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   transition: transform 140ms var(--ease-out);
 }
 input[type='range'].acoustic-range::-webkit-slider-thumb:hover {
-  transform: scale(1.18);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  transform: scale(1.16);
 }

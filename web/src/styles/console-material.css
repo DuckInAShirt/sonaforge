@@ -1,0 +1,552 @@
+/* ==========================================================================
+   SONAFORGE Console Hardware Material System (v3)
+   Single upper-left key light (~115 deg), 5-layer physical surfaces,
+   milled groove chassis, 4-level visual hierarchy (L0–L3).
+   ========================================================================== */
+
+:root,
+[data-theme='console'] {
+  /* Palette tuned directly to concept hardware (warm anodized greige aluminum) */
+  --hw-page: #dfdcd4;
+  --hw-groove: #48423a;
+  --hw-groove-deep: #2f2b25;
+
+  --hw-panel-hi: #dbd6cc;
+  --hw-panel-mid: #cac4b8;
+  --hw-panel-lo: #b6afa2;
+
+  --hw-well-lip-hi: #c9c3b8;
+  --hw-well-lip-lo: #8d867b;
+  --hw-well-bg-top: #aba498;
+  --hw-well-bg-mid: #bab3a7;
+  --hw-well-bg-bot: #c1bab0;
+
+  --hw-key-hi: #dfdad1;
+  --hw-key-mid: #c9c3b8;
+  --hw-key-lo: #b7b1a5;
+  --hw-key-side: #898276;
+  --hw-key-border: #2c2823;
+
+  --hw-cart-frame-hi: #dcd7ce;
+  --hw-cart-frame-mid: #cbc5ba;
+  --hw-cart-frame-lo: #b8b2a6;
+  --hw-cart-side: #7f786d;
+  --hw-cart-label-hi: #e8e5de;
+  --hw-cart-label-lo: #ddd9d0;
+
+  --hw-paper-top: #e8e6df;
+  --hw-paper-mid: #f3f1eb;
+  --hw-paper-bot: #efede6;
+
+  --hw-signal: #e95b26;
+  --hw-signal-hi: #ff7e47;
+  --hw-signal-lo: #c44112;
+
+  --hw-ink-1: #1a1815;
+  --hw-ink-2: #4e4a43;
+  --hw-ink-3: #787268;
+  --hw-sh-rgb: 26 22 17;
+
+  /* Industrial neutral font stack for console hardware */
+  --font-hw: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif;
+}
+
+/* ---------- 0. Outer Machined Chassis (Milled Groove Architecture) ---------- */
+.hw-chassis {
+  position: relative;
+  font-family: var(--font-hw);
+  width: 100%;
+  max-width: 72rem; /* Restored to original max-w-6xl (1152px) */
+  margin-inline: auto;
+  border-radius: 22px;
+  padding: 1.5px;
+  /* Deep groove substrate shows through the 1.5px gaps between panels */
+  background: linear-gradient(155deg, #625b51 0%, #443e36 50%, #342f29 100%);
+  box-shadow:
+    /* Subtle top outer specular edge */
+    0 -1px 0 rgba(255, 255, 255, 0.7),
+    /* Physical outer chassis lip / body thickness */
+    0 2.5px 0 #8a8378,
+    0 4px 0 #625b51,
+    /* Grounded contact shadow + broad ambient shadow */
+    0 12px 24px -6px rgb(var(--hw-sh-rgb) / 0.3),
+    0 34px 68px -18px rgb(var(--hw-sh-rgb) / 0.34);
+}
+
+/* Inner clip & subtle surface grain overlay across entire chassis */
+.hw-chassis-inner {
+  position: relative;
+  border-radius: 20.5px;
+  overflow: hidden;
+  background: #524b42;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+}
+
+.hw-chassis-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  border-radius: inherit;
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+/* Individual milled aluminum faceplates separated by real grooves */
+.hw-panel {
+  position: relative;
+  background:
+    radial-gradient(115% 105% at 12% 6%, rgba(255, 253, 246, 0.5) 0%, transparent 54%),
+    radial-gradient(90% 90% at 92% 94%, rgba(34, 29, 22, 0.14) 0%, transparent 60%),
+    linear-gradient(168deg, var(--hw-panel-hi) 0%, var(--hw-panel-mid) 50%, var(--hw-panel-lo) 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.76),
+    inset 1px 0 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1.5px 1px rgb(var(--hw-sh-rgb) / 0.26),
+    inset -1px 0 1px rgb(var(--hw-sh-rgb) / 0.18);
+}
+
+/* Main two-bay grid with real 1.5px vertical milled groove */
+.hw-bays {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5px;
+  background: #524b42;
+}
+@media (min-width: 1024px) {
+  .hw-bays {
+    grid-template-columns: 31% 1fr;
+  }
+}
+
+.hw-right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  background: #524b42;
+}
+
+/* ---------- 1. Deep Recessed Wells (Left Cartridge Tray & Right Paper Well) ---------- */
+/* Outer raised beveled lip + deeply recessed pocket */
+.hw-well-frame {
+  position: relative;
+  border-radius: 14px;
+  padding: 7px;
+  background: linear-gradient(155deg, #8b8478 0%, #b1aba0 38%, #dad5cb 100%);
+  box-shadow:
+    inset 0 2.5px 4px rgb(var(--hw-sh-rgb) / 0.48),
+    inset 2px 0 3px rgb(var(--hw-sh-rgb) / 0.3),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.82),
+    inset -1px 0 0 rgba(255, 255, 255, 0.58),
+    0 1.5px 0 rgba(255, 255, 255, 0.68);
+}
+
+.hw-well-pocket {
+  position: relative;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(26, 22, 17, 0.22) 0%, transparent 18%),
+    linear-gradient(180deg, #a39c90 0%, #b6afa3 22%, #beb7ac 100%);
+  box-shadow:
+    inset 0 8px 16px -3px rgb(var(--hw-sh-rgb) / 0.52),
+    inset 3px 2px 7px rgb(var(--hw-sh-rgb) / 0.32),
+    inset 0 -2px 6px rgba(255, 255, 255, 0.28);
+}
+
+/* Paper well: raised beveled lip surrounding a crisp warm-white paper sheet */
+.hw-paper-frame {
+  position: relative;
+  border-radius: 14px;
+  padding: 6px;
+  background: linear-gradient(160deg, #8b8579 0%, #b1aba0 44%, #dcd7cd 100%);
+  box-shadow:
+    inset 0 2.5px 4px rgb(var(--hw-sh-rgb) / 0.44),
+    inset 2px 0 3.5px rgb(var(--hw-sh-rgb) / 0.28),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.82),
+    0 1.5px 0 rgba(255, 255, 255, 0.62);
+}
+
+.hw-paper-sheet {
+  position: relative;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(26, 22, 17, 0.085) 0%, rgba(26, 22, 17, 0.02) 6%, transparent 11%, transparent 92%, rgba(26, 22, 17, 0.035) 100%),
+    linear-gradient(180deg, #eae8e1 0%, var(--hw-paper-mid) 7%, #f1efe9 100%);
+  box-shadow:
+    inset 0 10px 16px -6px rgb(var(--hw-sh-rgb) / 0.34),
+    inset 0 -5px 10px -6px rgb(var(--hw-sh-rgb) / 0.18),
+    inset 3px 0 8px -4px rgb(var(--hw-sh-rgb) / 0.2),
+    inset -3px 0 8px -4px rgb(var(--hw-sh-rgb) / 0.14);
+}
+
+/* ---------- 2. L3 Book Cartridge (Chunky 3D Mechanical Cassette) ---------- */
+.hw-cartridge {
+  position: relative;
+  border-radius: 8px;
+  padding: 5px 6px;
+  background: linear-gradient(180deg, #e5e0d7 0%, #d2ccc1 55%, #bdb7ab 100%);
+  border: 1.2px solid #2b2722;
+  box-shadow:
+    /* Top chamfer highlight & bottom inner shade */
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    inset 1px 0 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 2px rgb(var(--hw-sh-rgb) / 0.22),
+    /* Solid 3D bottom wall thickness (zero blur!) */
+    0 4px 0 var(--hw-cart-side),
+    0 4px 0 1.2px #2b2722,
+    /* Deep grounded contact + cast shadow */
+    0 9px 13px -2px rgb(var(--hw-sh-rgb) / 0.5),
+    0 16px 22px -6px rgb(var(--hw-sh-rgb) / 0.32);
+  transition:
+    transform 100ms var(--ease-out),
+    box-shadow 100ms var(--ease-out);
+}
+
+.hw-cartridge:hover {
+  background: linear-gradient(180deg, #e3ded5 0%, #d2ccc2 58%, #bfb9ad 100%);
+}
+
+.hw-cartridge:active {
+  transform: translateY(2.5px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.72),
+    0 1px 0 var(--hw-cart-side),
+    0 1px 0 1.2px #2b2722,
+    0 3px 6px -2px rgb(var(--hw-sh-rgb) / 0.42);
+}
+
+/* Active cartridge gets a subtle warm specular lift */
+.hw-cartridge[data-active='true'] {
+  background: linear-gradient(180deg, #e5e0d7 0%, #d4cec4 60%, #c4beb2 100%);
+}
+
+/* Recessed paper label inset inside the cartridge body */
+.hw-cartridge-label {
+  border-radius: 5px;
+  background: linear-gradient(180deg, var(--hw-cart-label-hi) 0%, var(--hw-cart-label-lo) 100%);
+  border: 1px solid rgba(40, 35, 29, 0.26);
+  box-shadow:
+    inset 0 1.5px 3px rgb(var(--hw-sh-rgb) / 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+/* Left/right mechanical locking ears on cartridge */
+.hw-cartridge-ear {
+  width: 7px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #cfc9be 0%, #b0a99d 100%);
+  border: 1px solid rgba(36, 33, 29, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgb(var(--hw-sh-rgb) / 0.2);
+}
+
+/* Recessed vertical LED slot inside cartridge */
+.hw-led-slot {
+  width: 11px;
+  height: 36px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #8e887d 0%, #a59f94 100%);
+  border: 1px solid rgba(36, 33, 29, 0.42);
+  box-shadow:
+    inset 0 2px 4px rgb(var(--hw-sh-rgb) / 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hw-led-bar {
+  width: 5px;
+  height: 28px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #7f796f 0%, #6d685f 100%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+  transition: all 180ms var(--ease-out);
+}
+
+.hw-led-bar[data-active='true'] {
+  background: linear-gradient(180deg, #ff9962 0%, #ef5e27 52%, #c93f10 100%);
+  box-shadow:
+    0 0 10px rgba(239, 94, 39, 0.9),
+    0 0 3px rgba(255, 165, 110, 0.95),
+    inset 0 1px 1px rgba(255, 230, 210, 0.8);
+}
+
+/* ---------- 3. L3 OLED Monitor (Beveled Cutout + Thick Matte Bezel + Glass) ---------- */
+.hw-oled-cutout {
+  border-radius: 15px;
+  padding: 4px;
+  background: linear-gradient(162deg, #7e786d 0%, #a6a095 45%, #d9d5cc 100%);
+  box-shadow:
+    inset 0 2px 4px rgb(var(--hw-sh-rgb) / 0.52),
+    0 1.5px 0 rgba(255, 255, 255, 0.72);
+}
+
+.hw-oled-bezel {
+  position: relative;
+  border-radius: 11px;
+  padding: 7px;
+  background: linear-gradient(180deg, #1b1c1f 0%, #0d0e10 55%, #090a0c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.9),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.hw-oled-glass {
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  background:
+    radial-gradient(95% 85% at 50% 42%, #14161b 0%, #0b0c10 72%, #07080a 100%);
+  box-shadow:
+    inset 0 4px 16px rgba(0, 0, 0, 0.92),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+/* ---------- 4. L3 Tactile Keycaps & Scrub Pill (5-Layer Solid Sidewall) ---------- */
+.hw-key-well {
+  display: inline-flex;
+  padding: 1.5px;
+  border-radius: 11px;
+  background: rgb(var(--hw-sh-rgb) / 0.08);
+  box-shadow:
+    inset 0 1px 2px rgb(var(--hw-sh-rgb) / 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.48);
+}
+
+.hw-key-well-pill {
+  border-radius: 999px;
+}
+
+.hw-key {
+  position: relative;
+  color: var(--hw-ink-1);
+  background:
+    radial-gradient(118% 92% at 36% 20%, #ece7de 0%, #cfc9be 54%, #b9b3a7 100%);
+  border: 1.5px solid var(--hw-key-border);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    inset 1px 0 0 rgba(255, 255, 255, 0.48),
+    inset 0 -2px 2px rgb(var(--hw-sh-rgb) / 0.22),
+    /* Solid 4px physical side wall */
+    0 4px 0 var(--hw-key-side),
+    0 4px 0 1.5px var(--hw-key-border),
+    /* Grounded cast shadow toward bottom-right */
+    2.5px 10px 14px -2px rgb(var(--hw-sh-rgb) / 0.52),
+    1px 6px 6px -1px rgb(var(--hw-sh-rgb) / 0.3);
+  transition:
+    transform 85ms var(--ease-out),
+    box-shadow 85ms var(--ease-out),
+    background 120ms var(--ease-out);
+}
+
+.hw-key:hover:not(:disabled) {
+  background:
+    radial-gradient(120% 95% at 38% 22%, #eeeae2 0%, #d3cdc2 56%, #c1bbb0 100%);
+}
+
+.hw-key:active:not(:disabled) {
+  transform: translateY(2.5px);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -1px 1px rgb(var(--hw-sh-rgb) / 0.16),
+    0 1px 0 var(--hw-key-side),
+    0 1px 0 1.5px var(--hw-key-border),
+    1px 3px 5px -1px rgb(var(--hw-sh-rgb) / 0.36);
+}
+
+/* Active Play key accent */
+.hw-key-accent {
+  position: relative;
+  color: #ffffff;
+  background:
+    radial-gradient(120% 95% at 38% 22%, #ff824d 0%, var(--hw-signal) 58%, var(--hw-signal-lo) 100%);
+  border: 1.5px solid #4e1a07;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 232, 214, 0.6),
+    inset 0 -2px 2px rgba(78, 26, 7, 0.28),
+    0 3.5px 0 #9c320d,
+    0 3.5px 0 1.5px #4e1a07,
+    2px 8px 14px -2px rgba(130, 42, 10, 0.48);
+  transition:
+    transform 85ms var(--ease-out),
+    box-shadow 85ms var(--ease-out);
+}
+
+.hw-key-accent:active:not(:disabled) {
+  transform: translateY(2.5px);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 220, 196, 0.5),
+    0 1px 0 #9c320d,
+    0 1px 0 1.5px #4e1a07,
+    1px 3px 6px -1px rgba(100, 30, 8, 0.42);
+}
+
+/* L2 Secondary-Major Hardware Pill (IMPORT) */
+.hw-key-l2 {
+  position: relative;
+  color: var(--hw-ink-1);
+  background:
+    radial-gradient(120% 95% at 38% 22%, #e6e1d8 0%, #ccc6bb 58%, #bab4a8 100%);
+  border: 1.5px solid var(--hw-key-border);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1.5px 1px rgb(var(--hw-sh-rgb) / 0.16),
+    0 2.5px 0 var(--hw-key-side),
+    0 2.5px 0 1.5px var(--hw-key-border),
+    1.5px 6px 10px -2px rgb(var(--hw-sh-rgb) / 0.36);
+  transition:
+    transform 85ms var(--ease-out),
+    box-shadow 85ms var(--ease-out);
+}
+
+.hw-key-l2:hover:not(:disabled) {
+  background:
+    radial-gradient(120% 95% at 38% 22%, #eeeae2 0%, #d4cec4 58%, #c2bcb0 100%);
+}
+
+.hw-key-l2:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 1px 0 var(--hw-key-side),
+    0 1px 0 1.5px var(--hw-key-border),
+    1px 2px 4px -1px rgb(var(--hw-sh-rgb) / 0.32);
+}
+
+/* ---------- 5. L1 Quiet Secondary Keys (Cast, Mix, Chapter Micro-Keys) ---------- */
+.hw-key-l1 {
+  color: #2f2c27;
+  background: linear-gradient(180deg, #dad5cc 0%, #cbc5ba 100%);
+  border: 1px solid rgba(44, 40, 35, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 1.5px 0 rgba(44, 40, 35, 0.28),
+    0 2px 4px -1px rgb(var(--hw-sh-rgb) / 0.18);
+  transition:
+    transform 80ms var(--ease-out),
+    background 120ms var(--ease-out),
+    border-color 120ms var(--ease-out);
+}
+
+.hw-key-l1:hover:not(:disabled) {
+  background: linear-gradient(180deg, #e2ddd4 0%, #d3cdc2 100%);
+  border-color: rgba(44, 40, 35, 0.62);
+}
+
+.hw-key-l1:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px rgb(var(--hw-sh-rgb) / 0.2);
+}
+
+/* ---------- 6. L0 Recessed Slots, Nameplates & Engraved Text ---------- */
+.hw-recess-slot {
+  background: linear-gradient(180deg, #aba59a 0%, #b9b3a8 100%);
+  border: 1px solid rgba(40, 35, 29, 0.36);
+  box-shadow:
+    inset 0 2px 4px rgb(var(--hw-sh-rgb) / 0.26),
+    0 1px 0 rgba(255, 255, 255, 0.62);
+}
+
+.hw-engraved {
+  color: #57524a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.58);
+}
+
+/* Engraved double-line chapter divider (dark top groove + bright lower bevel) */
+.hw-chapter-rule {
+  border-bottom: 1px solid rgba(36, 32, 26, 0.24);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+/* Recessed mechanical toggle track (EN / ZH) */
+.hw-toggle-track {
+  background: linear-gradient(180deg, #7f796f 0%, #9b958a 100%);
+  border: 1.1px solid #35302a;
+  box-shadow:
+    inset 0 2px 4px rgb(var(--hw-sh-rgb) / 0.48),
+    0 1px 0 rgba(255, 255, 255, 0.68);
+}
+
+.hw-toggle-thumb {
+  background:
+    radial-gradient(110% 100% at 35% 25%, #f0ece4 0%, #d2ccc1 58%, #b6b0a4 100%);
+  border: 1.1px solid #35302a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    1px 2px 3.5px rgb(var(--hw-sh-rgb) / 0.45);
+}
+
+/* Image-backed 3D rendered keycaps (square, scrub pill, import pill) */
+.hw-img-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  user-select: none;
+  transition: transform 85ms var(--ease-out), filter 120ms var(--ease-out);
+}
+.hw-img-btn:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+.hw-img-btn:active:not(:disabled) {
+  transform: translateY(1.8px) scale(0.99);
+}
+.hw-img-btn .hw-btn-tex {
+  pointer-events: none;
+  position: absolute;
+  inset: -11px;
+  width: calc(100% + 22px);
+  height: calc(100% + 22px);
+  max-width: none;
+  object-fit: fill;
+}
+.hw-img-btn .hw-btn-tex-pressed {
+  opacity: 0;
+}
+.hw-img-btn:active:not(:disabled) .hw-btn-tex-idle {
+  opacity: 0;
+}
+.hw-img-btn:active:not(:disabled) .hw-btn-tex-pressed {
+  opacity: 1;
+}
+
+/* Console-only industrial silkscreen wordmark */
+.hw-brand-logo {
+  font-family: 'Chakra Petch', 'Space Grotesk', var(--font-hw);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #1c1916;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.52);
+}
+
+/* Recessed amber jewel power LED in top bar */
+.hw-jewel-led {
+  background: radial-gradient(circle at 35% 32%, #ffd59e 0%, #ff9340 42%, #d9521b 100%);
+  border: 1px solid rgba(110, 44, 12, 0.55);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.42),
+    0 0 10px rgba(255, 138, 56, 0.72),
+    inset 0 1px 1.5px rgba(255, 245, 230, 0.85);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .hw-cartridge,
+  .hw-key,
+  .hw-key-accent,
+  .hw-key-l2,
+  .hw-key-l1,
+  .hw-led-bar {
+    transition: none !important;
+  }
+}

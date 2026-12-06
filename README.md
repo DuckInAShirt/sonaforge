@@ -17,15 +17,15 @@
 
 ---
 
-![SONAFORGE Hero](./assets/screenshots/hero-zh.png)
+![SONAFORGE Console Studio](./assets/screenshots/console-zh.png)
 
 ## 简介
 
-**SONAFORGE（声锻）** 是一套运行在本地设备上的多角色有声书生成引擎与双语 Web 工作台。
+**SONAFORGE（声锻）** 是一套运行在本地设备上的多角色有声书生成引擎与双语双风格 Web 工作台（内置 **工业触觉母带台 `Console`** 与 **极简纯白声学棚 `Alabaster`** 一键切换）。
 
 导入本地 `.epub` 或 `.txt` 电子书后，系统会自动完成章节解析与长章切分、大语言模型剧本拆分与情绪标注、本地多音色语音合成与声纹一致性校验，以及 7 大题材背景配乐混音，并在浏览器内提供带同步台词的播放与角色换声管理。
 
-![SONAFORGE Local Studio](./assets/screenshots/studio-zh.png)
+![SONAFORGE Alabaster Studio](./assets/screenshots/alabaster-zh.png)
 
 ## 演示试听
 

@@ -2,20 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Cpu, Disc3, FileText, Mic2 } from 'lucide-react';
-import SpotlightCard from './reactbits/SpotlightCard/SpotlightCard';
 import { useI18n } from '../lib/i18n';
+import { useTheme } from '../lib/theme';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const STAGE_META = [
-  { icon: FileText, waveFreq: 1.2, waveAmp: 0.35, accent: '#e86a2c' },
-  { icon: Cpu, waveFreq: 2.1, waveAmp: 0.58, accent: '#e86a2c' },
-  { icon: Mic2, waveFreq: 3.4, waveAmp: 0.82, accent: '#e86a2c' },
-  { icon: Disc3, waveFreq: 2.6, waveAmp: 0.95, accent: '#e86a2c' },
+  { icon: FileText, waveFreq: 1.2, waveAmp: 0.35 },
+  { icon: Cpu, waveFreq: 2.1, waveAmp: 0.58 },
+  { icon: Mic2, waveFreq: 3.4, waveAmp: 0.82 },
+  { icon: Disc3, waveFreq: 2.6, waveAmp: 0.95 },
 ];
 
 export function PipelineSection() {
   const { t } = useI18n();
+  const { theme } = useTheme();
+  const isConsole = theme === 'console';
+
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const progressRef = useRef<number>(0);
@@ -28,7 +31,7 @@ export function PipelineSection() {
       const trigger = ScrollTrigger.create({
         trigger: sectionRef.current,
         start: 'top top',
-        end: '+=2200',
+        end: '+=2000',
         pin: true,
         scrub: 0.8,
         onUpdate: (self) => {
@@ -74,7 +77,9 @@ export function PipelineSection() {
       const stageIdx = Math.min(STAGE_META.length - 1, Math.round(p * (STAGE_META.length - 1)));
       const meta = STAGE_META[stageIdx];
 
-      ctx.strokeStyle = 'rgba(242, 239, 233, 0.08)';
+      ctx.strokeStyle = isConsole
+        ? 'rgba(242, 239, 233, 0.1)'
+        : 'rgba(24, 24, 27, 0.08)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(24, h / 2);
@@ -84,9 +89,9 @@ export function PipelineSection() {
       const layers = 5;
       for (let l = 0; l < layers; l++) {
         const ratio = l / (layers - 1);
-        const alpha = 0.16 + (1 - Math.abs(ratio - 0.5) * 2) * 0.58;
+        const alpha = 0.18 + (1 - Math.abs(ratio - 0.5) * 2) * 0.62;
         ctx.strokeStyle =
-          l === 2 ? meta.accent : `rgba(232, 106, 44, ${alpha.toFixed(2)})`;
+          l === 2 ? '#e85d2a' : `rgba(232, 93, 42, ${alpha.toFixed(2)})`;
         ctx.lineWidth = l === 2 ? 2.0 : 1.0;
         ctx.beginPath();
 
@@ -116,14 +121,16 @@ export function PipelineSection() {
         const barH =
           4 +
           Math.abs(Math.sin(i * 0.45 + time * 2.1 + p * 10)) *
-            28 *
+            26 *
             meta.waveAmp *
             (0.35 + env * 0.65);
         ctx.fillStyle =
           i / bars <= p + 0.25
-            ? 'rgba(232, 106, 44, 0.72)'
-            : 'rgba(242, 239, 233, 0.12)';
-        ctx.fillRect(24 + i * barSpan, h - 24 - barH, Math.max(2, barSpan * 0.48), barH);
+            ? 'rgba(232, 93, 42, 0.8)'
+            : isConsole
+              ? 'rgba(242, 239, 233, 0.16)'
+              : 'rgba(24, 24, 27, 0.12)';
+        ctx.fillRect(24 + i * barSpan, h - 22 - barH, Math.max(2, barSpan * 0.46), barH);
       }
 
       rafId = requestAnimationFrame(draw);
@@ -134,7 +141,7 @@ export function PipelineSection() {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, []);
+  }, [isConsole]);
 
   const currentStage = t.stages[activeIndex];
   const ActiveIcon = STAGE_META[activeIndex].icon;
@@ -143,11 +150,11 @@ export function PipelineSection() {
     <section
       id="pipeline"
       ref={sectionRef}
-      className="relative border-t border-[var(--hairline)] bg-[var(--bg-obsidian)] py-20 lg:flex lg:min-h-screen lg:items-center lg:py-0"
+      className="relative border-t border-[var(--hairline)] bg-[var(--bg-page)] py-20 lg:flex lg:min-h-screen lg:items-center lg:py-0"
     >
-      <div className="mx-auto w-full max-w-7xl px-6">
+      <div className="mx-auto w-full max-w-6xl px-6">
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-5xl">
+          <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-4xl">
             {t.pipelineTitle}
           </h2>
           <p className="max-w-md text-balance text-sm text-[var(--ink-secondary)]">
@@ -156,6 +163,7 @@ export function PipelineSection() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left 4 stages */}
           <div className="flex flex-col gap-3 lg:col-span-5">
             {t.stages.map((stage, idx) => {
               const Icon = STAGE_META[idx].icon;
@@ -168,30 +176,32 @@ export function PipelineSection() {
                     setActiveIndex(idx);
                     progressRef.current = idx / (t.stages.length - 1);
                   }}
-                  className={`btn-tactile group cursor-pointer rounded-xl border p-5 text-left ${
-                    isActive
-                      ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)]'
-                      : 'border-[var(--hairline)] bg-[var(--bg-surface)] hover:border-[var(--hairline-strong)]'
+                  className={`btn-tactile cursor-pointer rounded-xl p-5 text-left ${
+                    isConsole
+                      ? isActive
+                        ? 'console-chassis'
+                        : 'border border-[var(--hairline)] bg-[#e7e5de]/60 hover:bg-[#ecebe6]'
+                      : isActive
+                        ? 'border border-[var(--hairline-strong)] bg-white shadow-sm'
+                        : 'border border-[var(--hairline)] bg-[var(--bg-well)]/65 hover:bg-white'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-lg border ${
-                          isActive
-                            ? 'border-[var(--signal)]/35 bg-[var(--signal-soft)] text-[var(--signal)]'
-                            : 'border-[var(--hairline)] bg-[var(--bg-obsidian)] text-[var(--ink-secondary)]'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" strokeWidth={1.75} />
-                      </span>
-                      <div>
-                        <div className="font-mono-data text-xs text-[var(--ink-muted)]">
-                          {stage.tag}
-                        </div>
-                        <div className="mt-0.5 text-base font-medium text-[var(--ink-primary)]">
-                          {stage.title}
-                        </div>
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`flex h-9 w-9 items-center justify-center rounded-lg border ${
+                        isActive
+                          ? 'border-[var(--signal)]/30 bg-[var(--signal-soft)] text-[var(--signal)]'
+                          : 'border-[var(--hairline)] bg-white/70 text-[var(--ink-secondary)]'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.75} />
+                    </span>
+                    <div>
+                      <div className="font-mono-data text-xs text-[var(--ink-muted)]">
+                        {stage.tag}
+                      </div>
+                      <div className="mt-0.5 text-base font-medium text-[var(--ink-primary)]">
+                        {stage.title}
                       </div>
                     </div>
                   </div>
@@ -205,18 +215,18 @@ export function PipelineSection() {
             })}
           </div>
 
+          {/* Right Stage Scope Monitor */}
           <div className="lg:col-span-7">
-            <SpotlightCard
-              spotlightColor="#e86a2c"
-              intensity={0.11}
-              borderGlow={0.2}
-              spotlightSize={320}
-              theme="dark"
-              className="flex h-full min-h-[420px] flex-col justify-between rounded-2xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-6 sm:p-8"
+            <div
+              className={`flex h-full min-h-[410px] flex-col justify-between rounded-2xl p-6 sm:p-8 ${
+                isConsole
+                  ? 'console-chassis'
+                  : 'alabaster-shell bg-white'
+              }`}
             >
               <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-4">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--hairline)] bg-[var(--bg-elevated)] text-[var(--signal)]">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--hairline)] bg-[var(--bg-well)] text-[var(--signal)]">
                     <ActiveIcon className="h-5 w-5" strokeWidth={1.75} />
                   </span>
                   <div>
@@ -233,7 +243,13 @@ export function PipelineSection() {
                 </span>
               </div>
 
-              <div className="relative my-6 h-56 w-full overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--bg-obsidian)]">
+              <div
+                className={`relative my-6 h-56 w-full overflow-hidden rounded-xl ${
+                  isConsole
+                    ? 'console-oled'
+                    : 'border border-[var(--hairline)] bg-[var(--bg-well)]/60'
+                }`}
+              >
                 <canvas ref={canvasRef} className="h-full w-full" />
               </div>
 
@@ -241,13 +257,15 @@ export function PipelineSection() {
                 {currentStage.specs.map((spec) => (
                   <span
                     key={spec}
-                    className="font-mono-data rounded-lg border border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs text-[var(--ink-primary)]/90"
+                    className={`font-mono-data rounded-lg border border-[var(--hairline)] px-3 py-1.5 text-xs text-[var(--ink-primary)] ${
+                      isConsole ? 'bg-[#f6f5f0]' : 'bg-[var(--bg-well)]'
+                    }`}
                   >
                     {spec}
                   </span>
                 ))}
               </div>
-            </SpotlightCard>
+            </div>
           </div>
         </div>
       </div>

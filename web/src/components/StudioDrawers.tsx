@@ -44,16 +44,16 @@ export function CastDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-xs">
       <audio
         ref={previewAudioRef}
         onEnded={() => setPlayingVoiceId(null)}
         onPause={() => setPlayingVoiceId(null)}
       />
-      <div className="drawer-panel flex h-full w-full max-w-lg flex-col border-l border-[var(--hairline-strong)] bg-[#0b0d13] p-6 shadow-2xl">
+      <div className="flex h-full w-full max-w-lg flex-col border-l border-[var(--hairline-strong)] bg-[var(--bg-chassis)] p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-4">
           <div className="flex items-center gap-2.5">
-            <Users className="h-5 w-5 text-[var(--signal)]" />
+            <Users className="h-5 w-5 text-[var(--signal)]" strokeWidth={1.75} />
             <h3 className="text-base font-semibold text-[var(--ink-primary)]">
               {t.castDrawerTitle}
             </h3>
@@ -61,20 +61,19 @@ export function CastDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="btn-tactile flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            className="btn-tactile flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--hairline)] bg-[var(--bg-paper)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="mt-4 flex-1 space-y-6 overflow-y-auto pr-1">
-          {/* Book Characters */}
           <div>
             <div className="mb-2.5 text-xs font-medium text-[var(--ink-secondary)]">
               {t.castSectionTitle}
             </div>
             {characters.length === 0 ? (
-              <div className="rounded-xl border border-[var(--hairline)] bg-[#0f121a] p-4 text-xs text-[var(--ink-muted)]">
+              <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-well)] p-4 text-xs text-[var(--ink-muted)]">
                 {t.castEmpty}
               </div>
             ) : (
@@ -82,21 +81,22 @@ export function CastDrawer({
                 {characters.map((ch) => (
                   <div
                     key={ch.id}
-                    className="rounded-xl border border-[var(--hairline)] bg-[#0f121a] p-3.5"
+                    className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-paper)] p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold text-[var(--ink-primary)]">
                           {ch.name}
                         </span>
-                        <span className="rounded bg-[#191d28] px-1.5 py-0.5 text-[10px] text-[var(--ink-secondary)]">
-                          {ch.gender === 'female' ? t.genderFemale : ch.gender === 'male' ? t.genderMale : t.genderUnknown}
+                        <span className="rounded bg-[var(--bg-well)] px-1.5 py-0.5 text-[10px] text-[var(--ink-secondary)]">
+                          {ch.gender === 'female'
+                            ? t.genderFemale
+                            : ch.gender === 'male'
+                              ? t.genderMale
+                              : t.genderUnknown}
                         </span>
                         {Boolean(ch.voice_locked) && (
-                          <span
-                            className="inline-flex items-center gap-1 text-[10px] text-[var(--signal)]"
-                            title={t.lockedBadge}
-                          >
+                          <span className="inline-flex items-center gap-1 text-[10px] text-[var(--signal)]">
                             <Lock className="h-3 w-3" />
                             <span>{t.lockedBadge}</span>
                           </span>
@@ -113,7 +113,7 @@ export function CastDrawer({
                             setSavingCharId(null);
                           }
                         }}
-                        className="rounded-lg border border-[var(--hairline-strong)] bg-[#07080b] px-2.5 py-1.5 text-xs text-[var(--ink-primary)]"
+                        className="rounded-lg border border-[var(--hairline-strong)] bg-white px-2.5 py-1.5 text-xs text-[var(--ink-primary)]"
                       >
                         {voices.map((v) => (
                           <option key={v.voice_id} value={v.voice_id}>
@@ -131,7 +131,6 @@ export function CastDrawer({
             )}
           </div>
 
-          {/* Voice Pool Audition */}
           <div>
             <div className="mb-2.5 text-xs font-medium text-[var(--ink-secondary)]">
               {t.voicePoolTitle(voices.length)}
@@ -142,7 +141,7 @@ export function CastDrawer({
                 return (
                   <div
                     key={v.voice_id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--hairline)] bg-[#0f121a] px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--bg-paper)] px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -162,10 +161,10 @@ export function CastDrawer({
                       onClick={() => togglePreview(v.voice_id)}
                       className={`btn-tactile flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border ${
                         isPlaying
-                          ? 'border-[var(--signal)] bg-[var(--signal)] text-[#07080b]'
-                          : 'border-[var(--hairline-strong)] bg-[#141720] text-[var(--ink-primary)] hover:border-[var(--signal)]'
+                          ? 'border-[var(--signal)] bg-[var(--signal)] text-white'
+                          : 'border-[var(--hairline-strong)] bg-white text-[var(--ink-primary)] hover:border-[var(--signal)]'
                       }`}
-                      title="试听音色"
+                      title={t.auditionTitle}
                     >
                       {isPlaying ? (
                         <Square className="h-3 w-3 fill-current" />
@@ -201,11 +200,11 @@ export function SettingsDrawer({
   if (!open || !settings) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
-      <div className="drawer-panel flex h-full w-full max-w-md flex-col border-l border-[var(--hairline-strong)] bg-[#0b0d13] p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-xs">
+      <div className="flex h-full w-full max-w-md flex-col border-l border-[var(--hairline-strong)] bg-[var(--bg-chassis)] p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-4">
           <div className="flex items-center gap-2.5">
-            <Sliders className="h-5 w-5 text-[var(--signal)]" />
+            <Sliders className="h-5 w-5 text-[var(--signal)]" strokeWidth={1.75} />
             <h3 className="text-base font-semibold text-[var(--ink-primary)]">
               {t.settingsDrawerTitle}
             </h3>
@@ -213,14 +212,14 @@ export function SettingsDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="btn-tactile flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            className="btn-tactile flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--hairline)] bg-[var(--bg-paper)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-6 space-y-5">
-          <div className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-[#0f121a] p-4">
+        <div className="mt-6 space-y-4">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-[var(--bg-paper)] p-4">
             <div>
               <div className="text-sm font-medium text-[var(--ink-primary)]">
                 {t.introWatermarkLabel}
@@ -237,7 +236,7 @@ export function SettingsDrawer({
             />
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-[#0f121a] p-4">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--hairline)] bg-[var(--bg-paper)] p-4">
             <div>
               <div className="text-sm font-medium text-[var(--ink-primary)]">
                 {t.bgmEnableLabel}
@@ -254,7 +253,7 @@ export function SettingsDrawer({
             />
           </div>
 
-          <div className="rounded-xl border border-[var(--hairline)] bg-[#0f121a] p-4">
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-paper)] p-4">
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium text-[var(--ink-primary)]">{t.bgmVolumeLabel}</span>
               <span className="font-mono-data text-xs text-[var(--signal)]">
@@ -277,7 +276,7 @@ export function SettingsDrawer({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[var(--hairline)] bg-[#0f121a]/60 p-4 text-xs leading-relaxed text-[var(--ink-muted)]">
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-well)] p-4 text-xs leading-relaxed text-[var(--ink-muted)]">
             {t.bgmCredit}
           </div>
         </div>
