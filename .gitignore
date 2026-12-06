@@ -1,0 +1,25 @@
+# Environment & secrets
+.env
+backend/.env
+
+# Local user data, books, databases, and generated audio
+backend/data/
+backend/models/
+backend/assets/bgm/packs/
+backend/assets/bgm/_incompetech_raw/
+backend/assets/bgm/*.mp3
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node
+web/node_modules/
+
+# OS & editor junk
+.DS_Store
+*.log
+.vscode/
+.idea/

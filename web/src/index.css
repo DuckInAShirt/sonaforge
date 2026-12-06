@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #08090c;
+  --bg-surface: #0f1116;
+  --bg-elevated: #161922;
+  --bg-hover: #1d212c;
+  --ink-primary: #f2efe9;
+  --ink-secondary: #9a968e;
+  --ink-muted: #66635d;
+  --signal: #e86a2c;
+  --signal-hover: #f27b3f;
+  --signal-soft: rgba(232, 106, 44, 0.12);
+  --hairline: rgba(242, 239, 233, 0.08);
+  --hairline-strong: rgba(242, 239, 233, 0.14);
+
+  /* Emil Kowalski Design Engineering easing curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-obsidian);
+    color: var(--ink-primary);
+    font-family: 'Space Grotesk', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.6;
+    line-break: strict;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-obsidian);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: rgba(255, 107, 44, 0.32);
+    color: #fffaf2;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+}
+
+/* Custom Obsidian Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(244, 241, 234, 0.14);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 107, 44, 0.45);
+}
+
+.font-display {
+  font-family: 'Syne', 'Noto Sans SC', sans-serif;
+}
+
+.font-mono-data {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Emil Design Eng tactile press & transitions (never transition: all) */
+.btn-tactile {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    color 180ms var(--ease-out);
+}
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.drawer-panel {
+  transition: transform 340ms var(--ease-drawer), opacity 240ms var(--ease-out);
+}
+
+/* Soft translucent script teleprompter mask */
+.script-fade-mask {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 9%,
+    black 88%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 9%,
+    black 88%,
+    transparent 100%
+  );
+}
+
+/* Range slider themed to obsidian & acoustic signal */
+input[type='range'].acoustic-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(244, 241, 234, 0.14);
+  height: 4px;
+  border-radius: 999px;
+}
+input[type='range'].acoustic-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--signal);
+  cursor: pointer;
+  border: 2px solid #07080b;
+  transition: transform 140ms var(--ease-out);
+}
+input[type='range'].acoustic-range::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
