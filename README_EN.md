@@ -79,10 +79,10 @@ flowchart LR
 
 | Layer | Model / Library | Notes |
 | :--- | :--- | :--- |
-| Script Director | OpenAI-compatible LLM (default `glm-5-3-flash-260828`) | Speaker attribution, emotion tagging; works with DeepSeek, Qwen, OpenAI |
+| Script Director | OpenAI-compatible LLM (default `glm-5-3-flash-260828`) | Speaker attribution, emotion tagging; auto-routes between Ark Responses API and standard Chat Completions (DeepSeek, Qwen, vLLM, OpenAI), overridable via `LLM_API_MODE` |
 | Local TTS (macOS) | `mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-6bit`<br>`mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-6bit` | Runs on Apple Silicon via `mlx-audio` |
 | Local TTS (Windows / Linux) | `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`<br>`Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign` | Runs on NVIDIA CUDA via official `qwen-tts` |
-| Voiceprint Check | 3D-Speaker ERes2Net (`sherpa-onnx`) | 512-dim speaker embedding consistency verification |
+| Voiceprint Check | 3D-Speaker ERes2Net (`sherpa-onnx`) | 512-dim speaker embedding consistency verification; auto-downloads `sv_zh_cn.onnx` when missing with graceful fallback if unavailable |
 | Server and Audio | `FastAPI` · `SQLite` · `FFmpeg` · `edge-tts` | Local job queue, audio streaming, loudness normalization |
 
 ## Quick Start
@@ -145,6 +145,8 @@ cd backend
 
 > [!NOTE]
 > Prebuilt static assets live in `web/dist`, so Node.js is not required to run the studio. For frontend development, run `npm install && npm run dev` inside `web/`.
+>
+> For a quick end-to-end test, import the bundled public-domain sample [`samples/sanguo_ch1_10.txt`](./samples/sanguo_ch1_10.txt) (*Romance of the Three Kingdoms*, Ch. 1–10 in Simplified Chinese, adapted from Project Gutenberg #23950).
 
 ## Copyright and Disclaimer
 

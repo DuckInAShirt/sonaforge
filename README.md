@@ -79,10 +79,10 @@ flowchart LR
 
 | 模块 | 模型 / 组件 | 说明 |
 | :--- | :--- | :--- |
-| 剧本导演 LLM | OpenAI 兼容接口（默认 `glm-5-3-flash-260828`） | 角色建档、说话人归属、情绪标注；可替换为 DeepSeek、Qwen 等 |
+| 剧本导演 LLM | OpenAI 兼容接口（默认 `glm-5-3-flash-260828`） | 角色建档、说话人归属、情绪标注；自动适配方舟 Responses API 与标准 Chat Completions（DeepSeek / Qwen / vLLM / OpenAI），可用 `LLM_API_MODE` 显式指定 |
 | 本地 TTS（macOS） | `mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-6bit`<br>`mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-6bit` | 通过 `mlx-audio` 在 Apple Silicon 本地运行 |
 | 本地 TTS（Windows / Linux） | `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`<br>`Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign` | 通过官方 `qwen-tts` 在 NVIDIA CUDA 本地运行 |
-| 声纹一致性校验 | 阿里 3D-Speaker ERes2Net (`sherpa-onnx`) | 512 维中文神经声纹提取与相似度比对 |
+| 声纹一致性校验 | 阿里 3D-Speaker ERes2Net (`sherpa-onnx`) | 512 维中文神经声纹提取与相似度比对；缺少 `backend/models/sv_zh_cn.onnx` 时支持自动下载与平滑降级 |
 | 后端与音频处理 | `FastAPI` · `SQLite` · `FFmpeg` · `edge-tts` | 本地任务队列、音频流、响度标准化与静态前端托管 |
 
 <details>
@@ -162,6 +162,8 @@ cd backend
 
 > [!NOTE]
 > 仓库已包含编译好的前端静态产物 `web/dist`，直接启动后端即可使用，无需安装 Node.js。如需二次开发前端界面，可在 `web/` 目录执行 `npm install && npm run dev`。
+>
+> 如需快速体验完整流程，可直接上传仓库自带的公版古典名著样书节选 [`samples/sanguo_ch1_10.txt`](./samples/sanguo_ch1_10.txt)（《三国演义》第一回至第十回，来源 Project Gutenberg #23950 公版文本）。
 
 ## 版权与免责声明
 

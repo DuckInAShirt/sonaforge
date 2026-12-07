@@ -12,11 +12,13 @@
 
 import asyncio
 import hashlib
+import os
 import random
 import subprocess
 import tempfile
 import threading
 import time
+import urllib.request
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -46,7 +48,13 @@ from .config import (
 )
 
 # 阿里 3D-Speaker 中文神经网络声纹模型路径与质检阈值
-SV_MODEL_PATH = BACKEND_DIR / "models" / "sv_zh_cn.onnx"
+SV_MODEL_PATH = Path(os.getenv("SV_MODEL_PATH", str(BACKEND_DIR / "models" / "sv_zh_cn.onnx")))
+SV_MODEL_URL = os.getenv(
+    "SV_MODEL_URL",
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/"
+    "3dspeaker_speech_eres2net_base_200k_sv_zh-cn_16k-common.onnx",
+)
+SV_AUTO_DOWNLOAD = os.getenv("SV_AUTO_DOWNLOAD", "1").strip().lower() not in ("0", "false", "no")
 # 实测：同人不同情绪通常 0.60~0.92，同性别换人/变声约 0.25~0.45
 VOICEPRINT_SIM_THRESHOLD = 0.58
 VOICEPRINT_MAX_RETRIES = 3
@@ -62,12 +70,44 @@ class NeuralVoiceprintExtractor:
 
     def __init__(self):
         self._extractor = None
+        self._disabled = False
         self._lock = threading.Lock()
 
-    def _ensure_loaded(self):
-        if self._extractor is None:
-            if not SV_MODEL_PATH.exists():
-                raise FileNotFoundError(f"缺少中文声纹质检模型: {SV_MODEL_PATH}")
+    def _download_model(self) -> bool:
+        try:
+            SV_MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = SV_MODEL_PATH.with_suffix(".onnx.part")
+            print(f"[TTS-QC] Downloading 3D-Speaker model to {SV_MODEL_PATH} ...")
+            req = urllib.request.Request(SV_MODEL_URL, headers={"User-Agent": "SONAFORGE/1.0"})
+            with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_path, "wb") as f:
+                while chunk := resp.read(1024 * 256):
+                    f.write(chunk)
+            if tmp_path.stat().st_size < 1_000_000:
+                raise RuntimeError("downloaded model file unexpectedly small")
+            tmp_path.replace(SV_MODEL_PATH)
+            print(f"[TTS-QC] 3D-Speaker model downloaded ({SV_MODEL_PATH.stat().st_size // (1024 * 1024)} MB)")
+            return True
+        except Exception as e:
+            print(f"[TTS-QC] Auto-download 3D-Speaker failed: {e}")
+            try:
+                tmp_path = SV_MODEL_PATH.with_suffix(".onnx.part")
+                tmp_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+            return False
+
+    def _ensure_loaded(self) -> bool:
+        if self._extractor is not None:
+            return True
+        if self._disabled:
+            return False
+        if not SV_MODEL_PATH.exists() and SV_AUTO_DOWNLOAD:
+            self._download_model()
+        if not SV_MODEL_PATH.exists():
+            print(f"[TTS-QC] 3D-Speaker model unavailable ({SV_MODEL_PATH}), disabling voiceprint QC fallback")
+            self._disabled = True
+            return False
+        try:
             cfg = sherpa_onnx.SpeakerEmbeddingExtractorConfig(
                 model=str(SV_MODEL_PATH),
                 num_threads=4,
@@ -75,9 +115,15 @@ class NeuralVoiceprintExtractor:
             )
             self._extractor = sherpa_onnx.SpeakerEmbeddingExtractor(cfg)
             print(f"[TTS-QC] 3D-Speaker zh-CN neural verifier ready (dim={self._extractor.dim})")
+            return True
+        except Exception as e:
+            print(f"[TTS-QC] 3D-Speaker model load failed ({e}), disabling voiceprint QC fallback")
+            self._disabled = True
+            return False
 
-    def extract(self, wav: np.ndarray, sr: int = 24000) -> np.ndarray:
-        self._ensure_loaded()
+    def extract(self, wav: np.ndarray, sr: int = 24000) -> Optional[np.ndarray]:
+        if not self._ensure_loaded():
+            return None
         # 内存中极速重采样至 16kHz（24k -> 16k 比例正好 2:3）
         if sr == 24000:
             wav_16k = resample_poly(wav, 2, 3).astype(np.float32)
@@ -421,6 +467,9 @@ class DualQwenTTSEngine:
                             seed=char_seed + orig_idx * 17 + attempt * 997,
                         )
                         vec = self._sv.extract(wav, sr)
+                        if vec is None:
+                            best_wav = wav
+                            break
                         if anchor_vec is None:
                             anchor_vec = vec
                             self._char_anchors[anchor_key] = vec
