@@ -28,6 +28,8 @@ import sherpa_onnx
 import soundfile as sf
 from scipy.signal import resample_poly
 
+from . import database as db
+from .pronunciation import normalize_for_tts
 from .tts_backends import BaseQwenTTSBackend, create_tts_backend
 
 from .config import (
@@ -153,15 +155,45 @@ def _cosine_sim(a: np.ndarray, b: np.ndarray) -> float:
 class DualQwenTTSEngine:
     def __init__(self):
         self._backend: Optional[BaseQwenTTSBackend] = None
+        self._backend_override: Optional[str] = None
         self._sv = NeuralVoiceprintExtractor()
         # 跨章缓存每位角色的 512 维基准声纹锚点：(book_id, speaker_name, voice_id) -> np.ndarray
         self._char_anchors: dict[tuple[int, str, str], np.ndarray] = {}
         self._lock = threading.Lock()
         self._sample_rate = 24000
 
+    def set_backend_mode(self, mode: Optional[str]) -> str:
+        """动态切换 TTS 后端模式（auto / mlx / cuda / api），无需重启服务。"""
+        normalized = (mode or "").strip().lower() or None
+        if normalized is not None and normalized not in ("auto", "mlx", "cuda", "api"):
+            raise ValueError(f"Unsupported TTS_BACKEND={normalized!r}")
+        with self._lock:
+            self._backend_override = normalized
+            self._backend = None
+        return self.get_backend_mode()
+
+    def get_backend_mode(self) -> str:
+        if self._backend is not None:
+            return self._backend.name
+        if self._backend_override is not None:
+            return self._backend_override
+        try:
+            configured = db.get_app_settings().get("tts_backend")
+            if configured:
+                return str(configured)
+        except Exception:
+            pass
+        return (os.getenv("TTS_BACKEND", "auto") or "auto").strip().lower()
+
     def _get_backend(self) -> BaseQwenTTSBackend:
         if self._backend is None:
-            self._backend = create_tts_backend()
+            override = self._backend_override
+            if override is None:
+                try:
+                    override = db.get_app_settings().get("tts_backend")
+                except Exception:
+                    override = None
+            self._backend = create_tts_backend(backend_override=override)
             print(f"[TTS] Active inference backend: {self._backend.name}")
         return self._backend
 
@@ -233,8 +265,14 @@ class DualQwenTTSEngine:
         seed: Optional[int] = None,
     ) -> tuple[np.ndarray, int]:
         preset = get_voice_preset(voice_id)
+        try:
+            fix_enabled = bool(db.get_app_settings().get("enable_pronunciation_fix", True))
+        except Exception:
+            fix_enabled = None
+        spoken_text = normalize_for_tts(text, enabled=fix_enabled)
+
         if preset.engine_mode == "edge_tts":
-            return self._synthesize_edge_tts(text=text, edge_voice=preset.speaker)
+            return self._synthesize_edge_tts(text=spoken_text, edge_voice=preset.speaker)
 
         instruct = preset.base_instruct
         if not is_narrator and emotion and emotion not in ("自然平和", "正常", "沉稳叙述", "平实叙述", "平静"):
@@ -242,16 +280,25 @@ class DualQwenTTSEngine:
 
         with self._lock:
             backend = self._get_backend()
-            if preset.engine_mode == "voice_design":
+            if hasattr(backend, "synthesize_for_preset"):
+                wav, sr = backend.synthesize_for_preset(
+                    text=spoken_text,
+                    voice_id=preset.voice_id,
+                    speaker=preset.speaker,
+                    language="Chinese",
+                    instruct=instruct,
+                    seed=seed,
+                )
+            elif preset.engine_mode == "voice_design":
                 wav, sr = backend.generate_voice_design(
-                    text=text,
+                    text=spoken_text,
                     language="Chinese",
                     instruct=instruct,
                     seed=seed,
                 )
             else:
                 wav, sr = backend.generate_custom_voice(
-                    text=text,
+                    text=spoken_text,
                     speaker=preset.speaker,
                     language="Chinese",
                     instruct=instruct,

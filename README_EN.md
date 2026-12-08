@@ -70,8 +70,8 @@ flowchart LR
 
 - **Two-Stage Smart Parser**: Restores internal EPUB/TXT headings, evenly splits chapters over 6,000 characters, and extracts embedded book covers.
 - **OpenAI-Compatible LLM Director**: Separates narration from dialogue, merges character aliases, tags emotions and chapter mood, and preserves cross-chapter context.
-- **Dual Qwen3-TTS 1.7B + Voiceprint Verification**: Pairs `CustomVoice` and `VoiceDesign` with `3D-Speaker` embeddings to reduce speaker drift across lines.
-- **Cross-Platform Loose-Coupled Backends**: Supports both `MLX` (macOS Apple Silicon) and `CUDA` (Windows / Linux NVIDIA GPUs) via `TTS_BACKEND=auto`.
+- **Dual Local Qwen3-TTS 1.7B + Cloud TTS API Switch**: Pairs `CustomVoice` and `VoiceDesign` with `3D-Speaker` voiceprint verification locally, or switches via `TTS_BACKEND=api` / `PUT /api/settings` to Cloud TTS APIs (OpenAI `/v1/audio/speech` or Alibaba DashScope Qwen-TTS) for zero-VRAM execution and stronger rare-character pronunciation.
+- **Cross-Platform Loose-Coupled Backends**: Supports `MLX` (macOS Apple Silicon), `CUDA` (Windows / Linux NVIDIA GPUs), and `API` (cloud TTS) via `TTS_BACKEND=auto`, plus a TTS-only classical/rare-character pronunciation lexicon.
 - **7 Genres × 6 Moods Mixing**: 42 CC-BY 4.0 tracks processed with vocal-pocket EQ (`-3.5dB @ 1200Hz`), `-19 LUFS` normalization, and dynamic voice ducking.
 - **Zero-Build Local Web Studio**: Prebuilt static UI hosted by FastAPI with EN/ZH toggle, cancellable job queue, voice auditioning, and click-to-seek synchronized script lines.
 

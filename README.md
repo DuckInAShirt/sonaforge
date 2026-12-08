@@ -70,8 +70,8 @@ flowchart LR
 
 - **两阶段章节解析**：自动识别 EPUB/TXT 卷内章节标题，对超过 6,000 字的单章进行均匀切分并提取原书封面。
 - **OpenAI 兼容剧本导演**：分离旁白与角色对话、合并人物别名并标注情绪与章节基调，支持跨章尾句上下文衔接与角色音色锁定。
-- **双模型本地合成与声纹校验**：结合 `Qwen3-TTS 1.7B CustomVoice` 与 `VoiceDesign`，通过 `3D-Speaker` 神经声纹模型检测同角色跨句一致性。
-- **跨平台松散耦合推理**：内置 `MLX`（macOS Apple Silicon）与 `CUDA`（Windows / Linux NVIDIA 显卡）两套独立后端，通过 `TTS_BACKEND=auto` 自动选择。
+- **双模型本地合成与云端 API 一键切换**：默认本地结合 `Qwen3-TTS 1.7B CustomVoice` 与 `VoiceDesign`（配合 `3D-Speaker` 声纹校验），也支持通过 `TTS_BACKEND=api` 或 `PUT /api/settings` 运行时切换至云端 TTS API（兼容 OpenAI `/v1/audio/speech` 与阿里云百炼 DashScope Qwen-TTS），零显卡占用且更好应对生僻字与古籍读音。
+- **跨平台松散耦合推理**：内置 `MLX`（macOS Apple Silicon）、`CUDA`（Windows / Linux NVIDIA 显卡）与 `API`（云端语音接口）三套独立后端，通过 `TTS_BACKEND=auto` 自动选择，并支持 TTS 层生僻字/古人名读音映射词典（不影响显示台词）。
 - **7 大题材原声配乐混音**：支持仙侠武侠、西方魔幻、惊悚悬疑、科幻未来、言情治愈、都市日常、历史权谋，内置人声频段避让均衡（`-3.5dB @ 1200Hz`）与人声动态闪避。
 - **零构建本地工作台**：支持中英文一键切换、任务队列随时取消、角色音色在线试听覆写与同步滚动台词跳转播放。
 
